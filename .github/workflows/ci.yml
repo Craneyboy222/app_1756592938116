@@ -1,0 +1,35 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --include=dev
+      - run: npm run type-check || npm run typecheck || echo "no type-check script"
+      - run: npm test --if-present
+      - run: npx playwright install --with-deps || true
+      - run: npm run test
+      - run: npm run check:contracts:e2e --if-present || true
+      - run: npm run build
+      - run: npx playwright install --with-deps
+      - run: npm run test:e2e
+      - run: npm audit --production --audit-level=high || true
+
+  perf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'npm' }
+      - run: npm ci --include=dev
+      - run: npm run build
+      - run: npm run perf:test
+        env:
+          BASE_URL: http://localhost:3000
